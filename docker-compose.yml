@@ -1,0 +1,44 @@
+services:
+  upstream:
+    build: .
+    image: gantry:local
+    command: ["upstream"]
+    environment:
+      GANTRY_PORT: "8099"
+    expose:
+      - "8099"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8099/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+
+  gantry:
+    build: .
+    image: gantry:local
+    command: ["serve"]
+    depends_on:
+      upstream:
+        condition: service_healthy
+    environment:
+      GANTRY_PORT: "8080"
+      GANTRY_DEMO_BASE_URL: "http://upstream:8099"
+      # 演示需要访问 compose 内部服务名；生产按实际上游域名收紧
+      GANTRY_ALLOWED_HOSTS: "127.0.0.1,localhost,upstream"
+      GANTRY_SEED_ON_START: "true"
+      GANTRY_KEY_BURST: "120"
+      GANTRY_KEY_REFILL_PER_SEC: "60"
+    ports:
+      - "8080:8080"
+    volumes:
+      - gantry-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  gantry-data:

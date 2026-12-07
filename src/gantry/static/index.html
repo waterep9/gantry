@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M8 24V12l8-5 8 5v12' stroke='%2338bdf8' stroke-width='2.4' fill='none'/%3E%3Cpath d='M12 24v-7h8v7' stroke='%23e2e8f0' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
+<title>Gantry · Agent 工具执行平台</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0f172a; --accent:#0ea5e9; --accent-soft:#e0f2fe;
+    --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --warn:#b45309; --warn-bg:#fef3c7; --info:#1d4ed8; --info-bg:#dbeafe;
+    --gray-bg:#eef2f7; --gray:#475569;
+    --radius:12px; --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+  a{color:var(--accent);text-decoration:none}
+  header{background:var(--brand);color:#e2e8f0;padding:12px 20px;display:flex;gap:16px;
+    align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+  .logo small{font-weight:400;color:#94a3b8;letter-spacing:0}
+  .token-box{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .token-box input{width:260px;background:#1e293b;border:1px solid #334155;color:#f1f5f9;
+    border-radius:8px;padding:6px 10px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .token-box button{background:var(--accent);color:#04202e;border:0;border-radius:8px;
+    padding:6px 12px;font-weight:600;cursor:pointer}
+  nav{display:flex;gap:4px;padding:0 20px;background:#0b1220;overflow-x:auto}
+  nav a{color:#94a3b8;padding:10px 14px;font-size:13px;border-bottom:2px solid transparent;white-space:nowrap}
+  nav a.active{color:#f8fafc;border-bottom-color:var(--accent)}
+  main{max-width:1240px;margin:0 auto;padding:20px}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .grid{display:grid;gap:14px}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow)}
+  .card .k{color:var(--muted);font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+  .card .v{font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+  .card .h{color:var(--muted);font-size:12px;margin-top:2px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px 10px;
+    border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  tr.clickable:hover{background:#f8fafc;cursor:pointer}
+  .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;
+    font-weight:600;letter-spacing:.2px;white-space:nowrap}
+  .s-succeeded,.s-approved,.s-ok{background:var(--ok-bg);color:var(--ok)}
+  .s-failed,.s-denied,.s-dead,.s-invalid{background:var(--bad-bg);color:var(--bad)}
+  .s-awaiting_approval,.s-pending{background:var(--warn-bg);color:var(--warn)}
+  .s-queued,.s-running,.s-open{background:var(--info-bg);color:var(--info)}
+  .s-rejected,.s-cancelled,.s-expired,.s-deprecated,.s-closed{background:var(--gray-bg);color:var(--gray)}
+  .s-published,.s-draft{background:var(--accent-soft);color:#0369a1}
+  button.act{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;
+    cursor:pointer;font-size:12.5px;color:var(--ink)}
+  button.act:hover{border-color:var(--accent);color:#0369a1}
+  button.act.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  button.act.danger{color:var(--bad);border-color:#fecaca}
+  button.act:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .spacer{flex:1}
+  label.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink);min-width:0}
+  textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:90px;width:100%}
+  pre{background:#0b1220;color:#dbeafe;padding:12px;border-radius:10px;overflow:auto;
+    font-size:12px;line-height:1.5;max-height:320px;margin:0}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#334155}
+  .muted{color:var(--muted)}
+  .timeline{list-style:none;padding:0;margin:0}
+  .timeline li{position:relative;padding:0 0 16px 22px;border-left:2px solid var(--line);margin-left:6px}
+  .timeline li:last-child{border-left-color:transparent;padding-bottom:0}
+  .timeline li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;
+    border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .timeline li.failed::before{border-color:#dc2626}
+  .timeline li.succeeded::before{border-color:#16a34a}
+  .timeline li.rejected::before,.timeline li.denied::before{border-color:#94a3b8}
+  .step-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .step-body{margin-top:8px;display:grid;gap:8px}
+  .budget{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;display:flex}
+  .budget i{display:block;height:100%}
+  .budget .settled{background:#0ea5e9}
+  .budget .reserved{background:#f59e0b}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:13px}
+  .kv .k{color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0f172a;
+    color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;
+    transition:opacity .2s;pointer-events:none;max-width:80vw;z-index:50}
+  .toast.show{opacity:1}
+  .toast.err{background:#b91c1c}
+  .empty{color:var(--muted);font-size:13px;padding:18px 0;text-align:center}
+  .split{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  @media (max-width:900px){.split{grid-template-columns:1fr}.token-box input{width:150px}}
+  .help{font-size:12px;color:var(--muted);margin-top:6px}
+  .banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 14px;
+    border-radius:10px;font-size:13px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 24V12l8-5 8 5v12" stroke="#38bdf8" stroke-width="2.6" fill="none"/>
+      <path d="M12 24v-7h8v7" stroke="#e2e8f0" stroke-width="2" fill="none"/>
+    </svg>
+    Gantry <small>Agent 工具执行平台</small>
+  </div>
+  <div class="token-box">
+    <input id="token" type="password" placeholder="粘贴 API Key（gk_…）" autocomplete="off" />
+    <button id="connect">连接</button>
+  </div>
+</header>
+<nav id="nav">
+  <a href="#/overview">总览</a>
+  <a href="#/tools">工具目录</a>
+  <a href="#/runs">运行</a>
+  <a href="#/approvals">审批</a>
+  <a href="#/policies">策略</a>
+  <a href="#/audit">审计</a>
+  <a href="#/metrics">指标</a>
+</nav>
+<main id="app"><div class="empty">加载中…</div></main>
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  token: localStorage.getItem('gantry_token') || '',
+  scopes: [],
+  principal: null,
+  timer: null,
+  cache: {},
+};
+
+// 支持 ?token=gk_… 深链，便于文档截图与运维快速打开指定面板
+(function () {
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  if (token) {
+    state.token = token;
+    localStorage.setItem('gantry_token', token);
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+})();
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => (
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString('zh-CN', {hour12:false}) : '—';
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleString('zh-CN', {hour12:false}) : '—';
+const money = (n) => Number(n ?? 0).toLocaleString('zh-CN');
+
+function toast(msg, isErr) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = 'toast'; }, isErr ? 4200 : 2200);
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({'Authorization': `Bearer ${state.token}`}, opts.headers || {});
+  if (opts.body && typeof opts.body !== 'string') {
+    headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  const resp = await fetch(path, Object.assign({}, opts, {headers}));
+  const text = await resp.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+  if (!resp.ok) {
+    const err = new Error((data && data.error && data.error.message) || `HTTP ${resp.status}`);
+    err.payload = data; err.status = resp.status;
+    throw err;
+  }
+  return data;
+}
+
+function statusChip(status) {
+  return `<span class="chip s-${esc(status)}">${esc(status)}</span>`;
+}
+
+function requireToken() {
+  if (!state.token) {
+    $('#app').innerHTML = `<div class="panel"><h2>需要 API Key</h2>
+      <p class="sub">在右上角粘贴 <code>gantry demo</code> 输出里的令牌（例如 operator，用于审批演示）。
+      令牌只用于本页请求，保存在浏览器 localStorage。</p>
+      <pre>agent=…   # 发起工具调用
+operator=…  # 审批破坏性操作
+builder=…   # 编辑/发布工具与策略
+admin=…     # 密钥、死信、超时清扫</pre></div>`;
+    return false;
+  }
+  return true;
+}
+
+// ---------------- 总览 ----------------
+
+async function viewOverview() {
+  if (!requireToken()) return;
+  const data = await api('/api/overview');
+  state.scopes = data.principal.scopes || [];
+  state.principal = data.principal;
+  const runs = data.recent_runs || [];
+  const breakers = data.breakers || [];
+  $('#app').innerHTML = `
+    <h1>总览</h1>
+    <p class="sub">当前主体 <strong>${esc(data.principal.name)}</strong> ·
+      作用域 ${data.principal.scopes.length} 个 ·
+      预算台账 ${data.budget.settled} 已结算 / ${data.budget.reserved} 在途</p>
+    <div class="grid cards">
+      <div class="card"><div class="k">工具</div><div class="v">${data.tools.published}<span class="muted" style="font-size:14px"> / ${data.tools.total}</span></div><div class="h">已发布 / 总数</div></div>
+      <div class="card"><div class="k">待审批</div><div class="v">${data.approvals_pending}</div><div class="h">破坏性调用等待人工放行</div></div>
+      <div class="card"><div class="k">运行</div><div class="v">${data.runs.open || 0}</div><div class="h">open 状态；累计 ${Object.values(data.runs).reduce((a,b)=>a+b,0)} 个</div></div>
+      <div class="card"><div class="k">作业</div><div class="v">${data.jobs.queued || 0}</div><div class="h">排队中 · 死信 ${data.jobs.dead || 0}</div></div>
+    </div>
+    <div class="split" style="margin-top:16px">
+      <div class="panel">
+        <h2>最近运行</h2>
+        ${runs.length ? `<table><thead><tr><th>运行</th><th>状态</th><th>创建</th></tr></thead><tbody>
+          ${runs.map(r => `<tr class="clickable" onclick="location.hash='#/runs/${r.id}'">
+            <td><div>${esc(r.title)}</div><div class="mono muted">${esc(r.id)}</div></td>
+            <td>${statusChip(r.status)}</td><td class="muted">${fmtTime(r.created_at)}</td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">还没有运行，去「运行」页发起一次调用</div>'}
+      </div>
+      <div class="panel">
+        <h2>熔断器</h2>
+        ${breakers.length ? `<table><thead><tr><th>工具</th><th>状态</th><th>跳闸</th><th>冷却</th></tr></thead><tbody>
+          ${breakers.map(b => `<tr><td class="mono">${esc(b.tool)}</td>
+            <td><span class="chip s-${b.state === 'closed' ? 'succeeded' : b.state === 'open' ? 'failed' : 'queued'}">${esc(b.state)}</span></td>
+            <td>${b.trips}</td><td class="muted">${b.cooldown_seconds}s</td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">尚未发生失败，没有熔断记录</div>'}
+        <p class="help">熔断按「工具@版本」隔离：发布新版本不会继承旧版本的熔断状态。</p>
+      </div>
+    </div>`;
+}
+
+// ---------------- 工具 ----------------
+
+async function viewTools() {
+  if (!requireToken()) return;
+  const data = await api('/api/tools');
+  $('#app').innerHTML = `
+    <div class="row"><h1 style="margin:0">工具目录</h1><div class="spacer"></div>
+      <button class="act" onclick="showManifest()">导出模型清单</button></div>
+    <p class="sub">契约以版本为单位不可变；发布新版本会废弃旧版本，但运行实例仍钉住自己启动时的版本。</p>
+    <div class="panel">
+      <table><thead><tr><th>工具</th><th>分类</th><th>头部版本</th><th>说明</th><th>更新时间</th></tr></thead><tbody>
+      ${data.items.map(t => `<tr class="clickable" onclick="location.hash='#/tools/${encodeURIComponent(t.name)}'">
+        <td><strong>${esc(t.name)}</strong><div class="muted">${esc(t.title)}</div></td>
+        <td>${esc(t.category)}</td>
+        <td>v${t.head_version ?? '—'} ${t.head_status ? statusChip(t.head_status) : ''}</td>
+        <td class="muted" style="max-width:420px">${esc(t.description).slice(0, 90)}</td>
+        <td class="muted">${fmtTime(t.updated_at)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+async function viewTool(name) {
+  if (!requireToken()) return;
+  const t = await api('/api/tools/' + encodeURIComponent(name));
+  const head = t.versions.find(v => v.version === t.head_version) || t.versions[0];
+  const spec = head ? head.spec : {};
+  $('#app').innerHTML = `
+    <p class="sub"><a href="#/tools">← 工具目录</a></p>
+    <h1>${esc(t.name)} <span class="muted" style="font-size:14px">${esc(t.title)}</span></h1>
+    <p class="sub">${esc(t.description)} · 维护者 ${esc(t.owner || '—')} · 分类 ${esc(t.category)}</p>
+    <div class="split">
+      <div class="panel">
+        <h2>契约（v${head ? head.version : '—'} ${head ? esc(head.status) : ''}）</h2>
+        <div class="kv" style="margin-bottom:12px">
+          <div class="k">副作用</div><div>${statusChip(spec.side_effect || '—')} ${spec.side_effect === 'destructive' ? '<span class="muted">默认需人工审批</span>' : ''}</div>
+          <div class="k">单次成本</div><div>${spec.cost ?? '—'} 点</div>
+          <div class="k">重试</div><div>最多 ${spec.max_attempts ?? '—'} 次 · ${spec.retry_safe ? '可安全重试' : '非幂等（写操作）'}</div>
+          <div class="k">所需作用域</div><div class="mono">${(spec.scopes || []).join(' ') || '（无）'}</div>
+          <div class="k">出站</div><div class="mono">${esc((spec.connector || {}).method)} ${esc((spec.connector || {}).url)}</div>
+          <div class="k">限流</div><div>${(spec.rate_limit || {}).burst ?? '—'} 突发 / ${(spec.rate_limit || {}).per_sec ?? '—'} 每秒</div>
+        </div>
+        <h2>入参 Schema</h2>
+        <pre>${esc(JSON.stringify(spec.input_schema || {}, null, 2))}</pre>
+        <h2 style="margin-top:14px">输出 Schema</h2>
+        <pre>${esc(JSON.stringify(spec.output_schema || {}, null, 2))}</pre>
+      </div>
+      <div class="panel">
+        <h2>版本历史</h2>
+        <table><thead><tr><th>版本</th><th>状态</th><th>摘要</th><th>发布</th></tr></thead><tbody>
+        ${t.versions.map(v => `<tr><td>v${v.version}</td><td>${statusChip(v.status)}</td>
+          <td class="mono muted">${esc(v.digest.slice(0, 10))}</td>
+          <td class="muted">${v.published_at ? fmtTime(v.published_at) : '—'}</td></tr>`).join('')}
+        </tbody></table>
+        <h2 style="margin-top:14px">请求示例</h2>
+        <pre>${esc(JSON.stringify({
+          tool: t.name, input: exampleInput(spec.input_schema), idempotency_key: spec.side_effect === 'read' ? undefined : '业务幂等键',
+        }, null, 2))}</pre>
+        <p class="help">把这段 POST 到 <span class="mono">/api/runs/{run_id}/steps</span> 即可发起调用。</p>
+      </div>
+    </div>`;
+}
+
+function exampleInput(schema) {
+  if (!schema || !schema.properties) return {};
+  const out = {};
+  for (const [key, sub] of Object.entries(schema.properties)) {
+    if (sub && sub.enum) out[key] = sub.enum[0];
+    else if (sub && sub.type === 'integer') out[key] = sub.minimum ?? 1;
+    else if (sub && sub.type === 'number') out[key] = 1;
+    else if (sub && sub.type === 'array') out[key] = [];
+    else if (sub && sub.pattern && sub.pattern.includes('O-')) out[key] = 'O-1001';
+    else out[key] = '';
+  }
+  return out;
+}
+
+async function showManifest() {
+  const data = await api('/api/manifest?format=openai');
+  $('#app').innerHTML = `<p class="sub"><a href="#/tools">← 工具目录</a></p>
+    <h1>模型清单（OpenAI tools 格式）</h1>
+    <p class="sub">只包含当前主体能调用的已发布工具；被策略拒绝的工具不会出现在模型可见清单里。</p>
+    <div class="panel"><pre>${esc(JSON.stringify(data, null, 2))}</pre></div>`;
+}
+
+// ---------------- 运行 ----------------
+
+async function viewRuns() {
+  if (!requireToken()) return;
+  const data = await api('/api/runs');
+  $('#app').innerHTML = `
+    <h1>运行</h1>
+    <p class="sub">一次运行 = 一个 agent 会话的预算与责任边界；每个步骤是一次受策略约束的工具调用。</p>
+    <div class="panel">
+      <h2>新建运行</h2>
+      <div class="row">
+        <label class="field">标题<input id="run-title" value="客服工单处理" /></label>
+        <label class="field">预算（点）<input id="run-budget" type="number" value="40" min="1" max="5000" /></label>
+        <div style="padding-top:18px"><button class="act primary" onclick="createRun()">创建</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>运行列表</h2>
+      ${data.items.length ? `<table><thead><tr><th>运行</th><th>主体</th><th>状态</th><th>预算</th><th>步骤</th><th>创建</th></tr></thead><tbody>
+      ${data.items.map(r => `<tr class="clickable" onclick="location.hash='#/runs/${r.id}'">
+        <td><div>${esc(r.title)}</div><div class="mono muted">${esc(r.id)}</div></td>
+        <td class="muted">${esc(r.owner)}</td><td>${statusChip(r.status)}</td>
+        <td class="mono">${r.settled}/${r.budget}</td>
+        <td class="mono">${Object.entries(r.step_counts || {}).map(([k,v])=>`${k}:${v}`).join(' ') || '—'}</td>
+        <td class="muted">${fmtTime(r.created_at)}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">还没有运行</div>'}
+    </div>`;
+}
+
+async function createRun() {
+  try {
+    const title = $('#run-title').value || '未命名运行';
+    const budget = Number($('#run-budget').value || 40);
+    const run = await api('/api/runs', {method: 'POST', body: {title, budget}});
+    toast('运行已创建');
+    location.hash = '#/runs/' + run.id;
+  } catch (e) { toast(e.message, true); }
+}
+
+async function viewRun(runId) {
+  if (!requireToken()) return;
+  const run = await api('/api/runs/' + runId);
+  const total = run.budget || 1;
+  const settledPct = Math.min(100, run.settled / total * 100);
+  const reservedPct = Math.min(100 - settledPct, run.reserved / total * 100);
+  const steps = run.steps || [];
+  const pending = (run.approvals || []).filter(a => a.status === 'pending');
+  $('#app').innerHTML = `
+    <p class="sub"><a href="#/runs">← 运行列表</a></p>
+    <div class="row"><h1 style="margin:0">${esc(run.title)}</h1>${statusChip(run.status)}
+      <div class="spacer"></div>
+      ${run.status === 'open' ? `<button class="act danger" onclick="closeRun('${run.id}', true)">强制关闭</button>` : ''}
+      <button class="act" onclick="reload()">刷新</button></div>
+    <p class="sub mono">${esc(run.id)} · 主体 ${esc(run.owner)} · 创建 ${fmtDate(run.created_at)}</p>
+    <div class="panel">
+      <div class="row"><strong>预算 ${run.settled} / ${run.budget}</strong>
+        <span class="muted">已结算 ${run.settled} · 在途 ${run.reserved} · 剩余 ${run.remaining}</span></div>
+      <div class="budget" style="margin-top:8px">
+        <i class="settled" style="width:${settledPct}%"></i><i class="reserved" style="width:${reservedPct}%"></i>
+      </div>
+      <p class="help">预留发生在执行前、成功转入结算、失败释放；审批期间不占用余额，批准时才原子扣减。</p>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <h2>调用时间线 <span class="muted" style="font-weight:400">${steps.length} 步</span></h2>
+        ${steps.length ? `<ul class="timeline">${steps.map(s => stepItem(s, run)).join('')}</ul>`
+          : '<div class="empty">还没有调用。用下面的表单发起一次工具调用。</div>'}
+      </div>
+      <div>
+        <div class="panel">
+          <h2>发起调用</h2>
+          <div class="row" style="margin-bottom:8px">
+            <label class="field" style="flex:1">工具<select id="invoke-tool">${state.cache.tools.map(t =>
+              `<option value="${esc(t.name)}">${esc(t.name)} · ${esc(t.category)}</option>`).join('')}</select></label>
+          </div>
+          <label class="field">入参（JSON）<textarea id="invoke-input">{}</textarea></label>
+          <div class="row" style="margin-top:8px">
+            <label class="field" style="flex:1">幂等键（写操作必填）<input id="invoke-key" placeholder="如 order-O-1001-charge" /></label>
+            <label class="field">异步<input id="invoke-async" type="checkbox" /></label>
+            <div style="padding-top:18px"><button class="act primary" onclick="sendInvoke('${run.id}')">调用</button></div>
+          </div>
+          <p class="help">同步调用会等上游返回；异步调用落队列，结果在时间线里刷新。</p>
+        </div>
+        ${pending.length ? `<div class="panel"><h2>待审批</h2>${pending.map(a => approvalItem(a)).join('')}</div>` : ''}
+        <div class="panel">
+          <h2>事件流</h2>
+          <div id="events" class="mono" style="max-height:240px;overflow:auto"></div>
+        </div>
+      </div>
+    </div>`;
+  state.cache.currentRun = run;
+  if (steps.length) {
+    const first = steps[0].tool;
+    const sel = $('#invoke-tool');
+    if (sel) sel.value = first;
+  }
+  loadEvents(run.id);
+}
+
+function stepItem(s, run) {
+  const approval = (run.approvals || []).find(a => a.id === s.approval_id);
+  return `<li class="${esc(s.status)}">
+    <div class="step-head">
+      <span class="mono muted">#${s.seq}</span>
+      <strong>${esc(s.tool)}</strong><span class="muted">v${s.tool_version}</span>
+      ${statusChip(s.status)}
+      <span class="muted">${s.cost} 点${s.attempt ? ' · 第 ' + s.attempt + ' 次' : ''}</span>
+      ${s.error_code ? `<span class="chip s-failed">${esc(s.error_code)}</span>` : ''}
+    </div>
+    <div class="step-body">
+      ${s.error ? `<div class="banner" style="margin:0">${esc(s.error)}</div>` : ''}
+      ${approval && approval.status === 'pending' ? approvalItem(approval, true) : ''}
+      <details><summary class="muted" style="cursor:pointer">入参</summary>
+        <pre style="margin-top:6px">${esc(JSON.stringify(s.input, null, 2))}</pre></details>
+      ${s.output !== null && s.output !== undefined ? `<details><summary class="muted" style="cursor:pointer">输出</summary>
+        <pre style="margin-top:6px">${esc(JSON.stringify(s.output, null, 2))}</pre></details>` : ''}
+    </div>
+  </li>`;
+}
+
+function approvalItem(a, compact) {
+  return `<div class="card" style="margin:${compact ? '8px 0 0' : '0 0 10px'};box-shadow:none">
+    <div class="row"><span class="chip s-pending">待审批</span>
+      <strong class="mono">${esc(a.tool)}</strong>
+      <span class="muted">${esc(a.reason)}</span></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">
+      申请人 ${esc(a.requested_by)} · 需要 ${esc(a.approver_scope)} · 到期 ${fmtTime(a.expires_at)}</div>
+    <div class="row" style="margin-top:8px">
+      <input placeholder="审批备注（可选）" id="note-${a.id}" style="flex:1" />
+      <button class="act primary" onclick="decide('${a.id}','approve')">批准</button>
+      <button class="act danger" onclick="decide('${a.id}','deny')">拒绝</button>
+    </div></div>`;
+}
+
+async function decide(id, decision) {
+  const noteEl = $('#note-' + id);
+  try {
+    await api(`/api/approvals/${id}/decision`, {method: 'POST',
+      body: {decision, note: noteEl ? noteEl.value : ''}});
+    toast(decision === 'approve' ? '已批准，步骤重新入队' : '已拒绝');
+    reload();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function sendInvoke(runId) {
+  try {
+    let input = {};
+    try { input = JSON.parse($('#invoke-input').value || '{}'); }
+    catch (_) { return toast('入参不是合法 JSON', true); }
+    const key = $('#invoke-key').value.trim();
+    const isAsync = $('#invoke-async').checked;
+    const body = {tool: $('#invoke-tool').value, input};
+    if (key) body.idempotency_key = key;
+    if (isAsync) body.async = true;
+    const result = await api(`/api/runs/${runId}/steps`, {method: 'POST', body});
+    if (result.pending) toast('已受理（等待审批或异步执行）');
+    else if (result.step.status === 'succeeded') toast('调用成功，扣费 ' + result.step.cost + ' 点');
+    else toast('调用失败：' + (result.step.error_code || 'unknown'), true);
+    reload();
+  } catch (e) {
+    toast(e.payload && e.payload.error ? e.payload.error.message : e.message, true);
+    reload();
+  }
+}
+
+async function closeRun(runId, force) {
+  try {
+    await api(`/api/runs/${runId}/close`, {method: 'POST', body: {force, reason: '控制台手动关闭'}});
+    toast('运行已关闭');
+    reload();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadEvents(runId) {
+  try {
+    const data = await api(`/api/runs/${runId}/events`);
+    const el = $('#events');
+    if (!el) return;
+    el.innerHTML = data.items.slice(-25).map(e =>
+      `<div><span class="muted">${fmtTime(e.ts)}</span> <span class="chip s-queued">${esc(e.type)}</span>
+       <span class="muted">${esc(JSON.stringify(e.payload)).slice(0, 120)}</span></div>`).join('');
+    el.scrollTop = el.scrollHeight;
+  } catch (_) { /* 轮询静默失败 */ }
+}
+
+// ---------------- 审批 ----------------
+
+async function viewApprovals() {
+  if (!requireToken()) return;
+  const [pending, decided] = await Promise.all([
+    api('/api/approvals?status=pending'),
+    api('/api/approvals?status=approved'),
+  ]);
+  $('#app').innerHTML = `
+    <h1>审批收件箱</h1>
+    <p class="sub">破坏性操作默认进入审批；申请人不能批准自己的调用，审批通过时才占用预算。</p>
+    <div class="panel"><h2>待处理 ${pending.count}</h2>
+      ${pending.items.length ? pending.items.map(a => approvalItem(a)).join('') : '<div class="empty">没有待审批的调用</div>'}
+    </div>
+    <div class="panel"><h2>最近批准</h2>
+      ${decided.items.length ? `<table><thead><tr><th>工具</th><th>申请人</th><th>审批人</th><th>备注</th><th>时间</th></tr></thead><tbody>
+      ${decided.items.slice(0, 10).map(a => `<tr><td class="mono">${esc(a.tool)}</td>
+        <td>${esc(a.requested_by)}</td><td>${esc(a.decided_by || '—')}</td>
+        <td class="muted">${esc(a.note || '—')}</td><td class="muted">${fmtTime(a.decided_at)}</td></tr>`).join('')}
+      </tbody></table>` : '<div class="empty">暂无记录</div>'}
+    </div>`;
+}
+
+// ---------------- 策略 ----------------
+
+async function viewPolicies() {
+  if (!requireToken()) return;
+  const data = await api('/api/policies');
+  $('#app').innerHTML = `
+    <h1>策略规则</h1>
+    <p class="sub">按优先级升序匹配，第一条命中即生效。能力作用域回答「能不能调」，策略回答「该不该调」。</p>
+    <div class="panel">
+      <table><thead><tr><th>优先级</th><th>规则</th><th>效果</th><th>工具模式</th><th>副作用</th><th>条件</th><th>说明</th></tr></thead><tbody>
+      ${data.items.map(r => `<tr>
+        <td class="mono">${r.priority}</td>
+        <td>${esc(r.name)} ${r.enabled ? '' : '<span class="chip s-cancelled">已禁用</span>'}</td>
+        <td><span class="chip s-${r.effect === 'allow' ? 'succeeded' : r.effect === 'deny' ? 'failed' : 'awaiting_approval'}">${esc(r.effect)}</span></td>
+        <td class="mono">${esc(r.tool_pattern)}</td>
+        <td class="mono">${(r.side_effects || []).join(',') || '任意'}</td>
+        <td class="muted">${r.principal_scopes && r.principal_scopes.length ? '需 ' + r.principal_scopes.join('+') : ''}
+            ${r.unless_scope ? '除非 ' + esc(r.unless_scope) : ''}
+            ${r.approver_scope ? '<br>审批需 ' + esc(r.approver_scope) : ''}</td>
+        <td class="muted" style="max-width:320px">${esc(r.note)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="panel">
+      <h2>规则试算</h2>
+      <div class="row">
+        <label class="field">工具<input id="sim-tool" value="billing.refund" /></label>
+        <label class="field">副作用<select id="sim-effect">
+          <option>read</option><option>write</option><option selected>destructive</option></select></label>
+        <label class="field" style="flex:1">主体作用域（逗号分隔）<input id="sim-scopes" value="billing:refund,runs:invoke" /></label>
+        <div style="padding-top:18px"><button class="act primary" onclick="simulate()">试算</button></div>
+      </div>
+      <pre id="sim-out" style="margin-top:12px">点击「试算」查看命中的规则</pre>
+    </div>`;
+}
+
+async function simulate() {
+  try {
+    const data = await api('/api/policies/simulate', {method: 'POST', body: {
+      tool: $('#sim-tool').value,
+      side_effect: $('#sim-effect').value,
+      scopes: $('#sim-scopes').value.split(',').map(s => s.trim()).filter(Boolean),
+    }});
+    $('#sim-out').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------------- 审计 ----------------
+
+async function viewAudit() {
+  if (!requireToken()) return;
+  const data = await api('/api/audit?limit=60');
+  $('#app').innerHTML = `
+    <h1>审计链</h1>
+    <p class="sub">每条记录把前一条的摘要纳入自身哈希。任一记录被改写，后续校验即断链。</p>
+    <div class="panel">
+      <div class="row"><button class="act primary" onclick="verifyAudit()">校验完整性</button>
+        <span id="verify-out" class="muted"></span></div>
+    </div>
+    <div class="panel">
+      <table><thead><tr><th>#</th><th>时间</th><th>主体</th><th>动作</th><th>资源</th><th>详情</th><th>摘要</th></tr></thead><tbody>
+      ${data.items.map(a => `<tr><td class="mono">${a.id}</td><td class="muted">${fmtTime(a.ts)}</td>
+        <td>${esc(a.actor)}</td><td class="mono">${esc(a.action)}</td>
+        <td class="mono muted">${esc(a.resource)}</td>
+        <td class="muted" style="max-width:360px">${esc(JSON.stringify(a.detail)).slice(0, 120)}</td>
+        <td class="mono muted">${esc(a.hash)}</td></tr>`).join('')}
+      </tbody></table>
+    </div>`;
+}
+
+async function verifyAudit() {
+  try {
+    const data = await api('/api/audit/verify');
+    $('#verify-out').innerHTML = data.valid
+      ? `<span class="chip s-succeeded">链完整</span> 共 ${data.entries} 条，头部 ${esc((data.head||'').slice(0,16))}`
+      : `<span class="chip s-failed">断链</span> 第 ${data.broken_at} 条：${esc(data.reason)}`;
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------------- 指标 ----------------
+
+async function viewMetrics() {
+  if (!requireToken()) return;
+  const resp = await fetch('/metrics', {headers: {'Authorization': `Bearer ${state.token}`}});
+  if (!resp.ok) {
+    $('#app').innerHTML = `<div class="panel"><h2>需要 metrics:read 作用域</h2>
+      <p class="sub">当前令牌没有指标读取权限。</p></div>`;
+    return;
+  }
+  const text = await resp.text();
+  $('#app').innerHTML = `
+    <h1>指标</h1>
+    <p class="sub">Prometheus 文本格式；同时提供 <span class="mono">/metrics</span> 供抓取。</p>
+    <div class="panel"><pre style="max-height:560px">${esc(text)}</pre></div>`;
+}
+
+// ---------------- 路由 ----------------
+
+async function reload() {
+  if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+  const hash = location.hash.replace(/^#\/?/, '') || 'overview';
+  const parts = hash.split('/').map(decodeURIComponent);
+  document.querySelectorAll('#nav a').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#/' + parts[0]);
+  });
+  try {
+    if (parts[0] === 'overview') await viewOverview();
+    else if (parts[0] === 'tools' && parts[1]) await viewTool(parts[1]);
+    else if (parts[0] === 'tools') { state.cache.tools = (await api('/api/tools')).items; await viewTools(); }
+    else if (parts[0] === 'runs' && parts[1]) { state.cache.tools = (await api('/api/tools')).items; await viewRun(parts[1]); }
+    else if (parts[0] === 'runs') await viewRuns();
+    else if (parts[0] === 'approvals') await viewApprovals();
+    else if (parts[0] === 'policies') await viewPolicies();
+    else if (parts[0] === 'audit') await viewAudit();
+    else if (parts[0] === 'metrics') await viewMetrics();
+    else await viewOverview();
+  } catch (e) {
+    if (e.status === 401) {
+      $('#app').innerHTML = `<div class="panel"><h2>令牌无效</h2>
+        <p class="sub">请重新粘贴 <code>gantry demo</code> 输出的令牌。</p></div>`;
+    } else {
+      toast(e.message, true);
+    }
+    return;
+  }
+  // 运行详情与审批页自动刷新（只刷新数据，不打断表单输入焦点）
+  if (parts[0] === 'runs' && parts[1]) {
+    state.timer = setTimeout(() => {
+      const active = document.activeElement;
+      if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        state.timer = setTimeout(reload, 2500);
+        return;
+      }
+      reload();
+    }, 2500);
+  }
+}
+
+$('#connect').addEventListener('click', () => {
+  state.token = $('#token').value.trim();
+  localStorage.setItem('gantry_token', state.token);
+  toast('已保存令牌');
+  reload();
+});
+$('#token').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#connect').click(); });
+$('#token').value = state.token;
+window.addEventListener('hashchange', reload);
+reload();
+</script>
+</body>
+</html>
