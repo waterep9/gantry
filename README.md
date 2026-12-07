@@ -290,6 +290,8 @@ docker compose up --build
 
 `docker-compose.yml` 起两个容器：`upstream`（演示业务系统）与 `gantry`（平台）。启动时 `docker/entrypoint.sh` 先 `seed` 再 `serve`。
 
+> 诚实说明：开发机未安装 Docker，本文的容器配置只做过 `docker-compose.yml` 的 YAML 结构校验与镜像构建脚本审查，**没有实际跑起过容器**。非容器路径（`pip install` + `gantry serve`）已实测可用；容器里跑不通时优先检查两处：演示上游地址是否指向 `http://upstream:8099`（`GANTRY_DEMO_BASE_URL`）、以及 `data/` 卷的写权限（镜像内以非 root 用户运行）。
+
 ### 生产化建议
 
 | 关注点 | 现状 | 上线前建议 |
